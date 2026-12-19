@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+htmlcov/
+.coverage
+
+# Rust
+target/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Local configuration and secrets
+.env
+*.key
+config.json
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
