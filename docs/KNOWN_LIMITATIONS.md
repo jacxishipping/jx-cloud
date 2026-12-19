@@ -17,6 +17,18 @@ Everything here is a real gap in `0.1.0`, not a placeholder for something that w
 - A client disconnect does not cancel generation: the engine runs the request to completion in
   its worker thread.
 
+## Models
+
+- Downloading needs the optional `download` extra (`pip install -e ".[download]"`). Without it
+  `POST /v1/models/download` returns `503 download_unavailable` and `jxcloud-download` exits
+  with an install hint. Local model paths never need it.
+- Only whole Hugging Face Hub repository snapshots are fetched. Single-file downloads (for
+  example one GGUF file) are not supported; point `JXCLOUD_MODEL_PATH` at a local file instead.
+- Downloads are synchronous and report no progress: the request stays open until the snapshot
+  completes, and an interrupted download leaves Hub cache bookkeeping to clean up on retry.
+- `JXCLOUD_MODEL_DIR` is the Hub cache directory, not a flat models folder, so snapshots land
+  under a `models--<org>--<name>` tree. The download response returns the resolved path.
+
 ## API
 
 - `/v1/completions` returns `501 not_implemented`; use `/v1/chat/completions` with a user message.

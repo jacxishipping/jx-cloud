@@ -10,7 +10,11 @@ dependencies = [
   "psutil>=5.9",
 ]
 
+[project.scripts]
+jxcloud-download = "jxcloud_runtime.model_store:main"
+
 [project.optional-dependencies]
+download = ["huggingface-hub>=0.23"]
 transformers = ["torch>=2.1", "transformers>=4.40", "accelerate>=0.27"]
 llama-cpp = ["llama-cpp-python>=0.2.60"]
 vllm = ["vllm>=0.4"]

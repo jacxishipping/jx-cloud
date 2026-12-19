@@ -160,6 +160,22 @@ test("connection failures are wrapped", async () => {
   await assert.rejects(client.health(), (error) => error instanceof JXCloudError);
 });
 
+test("downloadModel posts to the model store", async () => {
+  await withServer(
+    async (request, response) => {
+      assert.equal(request.method, "POST");
+      assert.equal(request.url, "/v1/models/download");
+      assert.deepEqual(await readBody(request), { model: "org/name", revision: "v1" });
+      return json(response, 200, { model: "org/name", path: "/models/name", size_bytes: 10 });
+    },
+    async (url) => {
+      const client = new JXCloudClient({ baseUrl: url });
+      const result = await client.downloadModel("org/name", "v1");
+      assert.equal(result.path, "/models/name");
+    },
+  );
+});
+
 test("sessions create, list and delete", async () => {
   await withServer(
     async (request, response) => {

@@ -60,6 +60,21 @@ with JXCloud("http://127.0.0.1:8310", api_key="jx_your_key_here") as client:
     print(client.health())
 ```
 
+### Downloading models
+
+Weights are fetched on demand into the Hugging Face cache (`JXCLOUD_MODEL_DIR` overrides it).
+Prefetch them before starting the runtime:
+
+```powershell
+cd jx-cloud\runtime
+python -m pip install -e ".[download]"
+jxcloud-download Qwen/Qwen2.5-0.5B-Instruct
+# or, with the CLI: jxcloud models pull Qwen/Qwen2.5-0.5B-Instruct
+```
+
+`POST /v1/models/download` does the same over HTTP (`{"model": "...", "revision": "..."}`) and
+returns the resolved snapshot path and size. Set `HF_TOKEN` for gated repositories.
+
 ### Gateway
 
 ```powershell
@@ -76,8 +91,8 @@ streams responses from the runtime.
 ### Google Colab
 
 [notebooks/jx_cloud_colab.ipynb](notebooks/jx_cloud_colab.ipynb) walks through hardware check,
-install, key configuration, starting the runtime, opening a tunnel and benchmarking. It does not
-download a model for you and it needs your own ngrok token (or a Cloudflare quick tunnel).
+install, key configuration, an optional model prefetch, starting the runtime, opening a tunnel and
+benchmarking. It needs your own ngrok token (or a Cloudflare quick tunnel).
 
 ## API surface
 
@@ -86,6 +101,7 @@ download a model for you and it needs your own ngrok token (or a Cloudflare quic
 | GET | `/health` | Public liveness |
 | GET | `/v1/health` | Readiness, state, engine and model |
 | GET | `/v1/models`, `/v1/models/{id}` | Loaded model |
+| POST | `/v1/models/download` | Prefetch weights into the model cache |
 | POST | `/v1/chat/completions` | JSON and SSE streaming |
 | POST | `/v1/completions` | Returns 501; use chat completions |
 | POST | `/v1/embeddings` | When the engine supports embeddings |
@@ -99,11 +115,11 @@ All `/v1` routes require `Authorization: Bearer <key>`.
 
 | Suite | Command | Result |
 | --- | --- | --- |
-| Runtime | `cd runtime; python -m pytest -q` | 50 passed |
+| Runtime | `cd runtime; python -m pytest -q` | 64 passed |
 | Gateway | `cd services/gateway; python -m pytest -q` | 10 passed |
-| CLI (Rust) | `cd apps/cli; cargo test` | 12 passed |
-| Python SDK | `cd sdk/python; python -m pytest -q` | 11 passed |
-| Node SDK | `cd sdk/node; npm test` | 9 passed |
+| CLI (Rust) | `cd apps/cli; cargo test` | 15 passed |
+| Python SDK | `cd sdk/python; python -m pytest -q` | 12 passed |
+| Node SDK | `cd sdk/node; npm test` | 10 passed |
 
 These suites cover the runtime state machine, API contracts, auth, gateway proxying and SDK
 clients against fakes and in-process servers. They do **not** prove real model inference: no GPU

@@ -42,6 +42,22 @@ def test_models_empty_runtime():
     assert make_client(handler).models() == []
 
 
+def test_download_model_posts_to_the_model_store():
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/v1/models/download"
+        seen.update(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={"model": "org/name", "path": "/models/name", "size_bytes": 10, "local": False},
+        )
+
+    result = make_client(handler).download_model("org/name", revision="v1")
+    assert seen == {"model": "org/name", "revision": "v1"}
+    assert result["path"] == "/models/name"
+
+
 def test_chat_posts_messages_and_options():
     seen = {}
 

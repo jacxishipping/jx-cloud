@@ -110,6 +110,11 @@ export class JXCloudClient {
     return Array.isArray(payload.data) ? payload.data : [];
   }
 
+  downloadModel(model, revision = null) {
+    const body = revision === null ? { model } : { model, revision };
+    return this.json("/v1/models/download", { method: "POST", body });
+  }
+
   runtime() {
     return this.json("/v1/runtime");
   }

@@ -70,6 +70,16 @@ errors on machines where torch or vLLM is absent. Engines that cannot do somethi
 embeddings) raise `UnsupportedFeature`; the API maps that to a clear client error instead of
 returning fabricated output.
 
+### Model store
+
+`model_store.download_model()` prefetches weights without loading them. A local filesystem path is
+returned as-is; anything else is a Hugging Face Hub repo id fetched with
+`huggingface_hub.snapshot_download()` into `JXCLOUD_MODEL_DIR` (the Hub cache directory; unset uses
+the default cache). The Hub client is imported lazily, so the runtime works without the optional
+`download` extra and reports `DownloadUnavailable` when it is missing. `POST /v1/models/download`
+runs the blocking download in a worker thread and deliberately has no request timeout, and the
+`jxcloud-download` console script exposes the same function to a shell.
+
 ### Sessions and the state machine
 
 A `SessionManager` tracks `Session` objects (`id`, `model`, `engine`, `state`, timestamps,

@@ -23,11 +23,13 @@ from ..engines.base import (
     GenerationParams,
     UnsupportedFeature,
 )
+from ..model_store import DownloadError, DownloadUnavailable, download_model
 from ..session import InvalidTransition
 from .schemas import (
     ChatCompletionRequest,
     CompletionRequest,
     EmbeddingRequest,
+    ModelDownloadRequest,
     SessionCreateRequest,
     chat_completion_chunk,
     chat_completion_response,
@@ -318,6 +320,28 @@ def create_app(settings: Settings, service: RuntimeService | None = None) -> Fas
                 }
             )
         return {"object": "list", "data": data}
+
+    @api.post("/models/download")
+    async def prefetch_model(request: ModelDownloadRequest) -> dict[str, Any]:
+        # No request timeout: fetching a large model legitimately takes a long
+        # time, and the blocking work runs in a worker thread.
+        try:
+            result = await asyncio.to_thread(
+                download_model,
+                request.model,
+                revision=request.revision,
+                cache_dir=settings.model_dir,
+            )
+        except DownloadUnavailable as exc:
+            raise ApiError(
+                503,
+                str(exc),
+                error_type="service_unavailable",
+                code="download_unavailable",
+            ) from exc
+        except DownloadError as exc:
+            raise ApiError(400, str(exc), code="download_failed") from exc
+        return result.to_dict()
 
     @api.get("/models/{model_id:path}")
     async def get_model(model_id: str) -> dict[str, Any]:

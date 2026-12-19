@@ -111,6 +111,13 @@ class JXCloud:
         data = payload.get("data")
         return [item for item in data if isinstance(item, dict)] if isinstance(data, list) else []
 
+    def download_model(self, model: str, revision: str | None = None) -> dict[str, Any]:
+        """Prefetch weights into the runtime's model store."""
+        body: dict[str, Any] = {"model": model}
+        if revision is not None:
+            body["revision"] = revision
+        return self._json("POST", "/v1/models/download", body)
+
     def runtime(self) -> dict[str, Any]:
         return self._json("GET", "/v1/runtime")
 

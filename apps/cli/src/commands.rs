@@ -7,7 +7,7 @@ use crate::client::RuntimeClient;
 use crate::config::{mask_key, Config, DEFAULT_URL};
 use crate::error::CliError;
 use crate::sse::{parse_line, SseEvent};
-use crate::{Cli, Command, SessionAction};
+use crate::{Cli, Command, ModelAction, SessionAction};
 
 pub fn login(url: &str, api_key: &str) -> Result<(), CliError> {
     let client = RuntimeClient::new(url, Some(api_key.to_string()))?;
@@ -83,24 +83,45 @@ pub fn execute(cli: &Cli, client: &RuntimeClient) -> Result<(), CliError> {
                 println!("{status} ({})", client.base_url());
             }
         }
-        Command::Models => {
-            let value = client.get("/v1/models")?;
-            if cli.json {
-                print_json(&value);
-            } else {
-                let models = value.get("data").and_then(Value::as_array);
-                match models {
-                    Some(models) if !models.is_empty() => {
-                        for model in models {
-                            println!("{}", text_field(model, "id"));
+        Command::Models { action } => match action {
+            None => {
+                let value = client.get("/v1/models")?;
+                if cli.json {
+                    print_json(&value);
+                } else {
+                    let models = value.get("data").and_then(Value::as_array);
+                    match models {
+                        Some(models) if !models.is_empty() => {
+                            for model in models {
+                                println!("{}", text_field(model, "id"));
+                            }
                         }
+                        _ => println!(
+                            "No model is loaded. Load one with: jxcloud sessions create --model <id>"
+                        ),
                     }
-                    _ => println!(
-                        "No model is loaded. Load one with: jxcloud sessions create --model <id>"
-                    ),
                 }
             }
-        }
+            Some(ModelAction::Pull { model, revision }) => {
+                let mut body = json!({ "model": model });
+                if let Some(revision) = revision {
+                    body["revision"] = Value::String(revision.clone());
+                }
+                let value = client.post("/v1/models/download", &body)?;
+                if cli.json {
+                    print_json(&value);
+                } else {
+                    println!("model: {}", text_field(&value, "model"));
+                    println!("path:  {}", text_field(&value, "path"));
+                    if let Some(size) = value.get("size_bytes").and_then(Value::as_u64) {
+                        println!("size:  {}", human_size(size));
+                    }
+                    if value.get("local").and_then(Value::as_bool) == Some(true) {
+                        println!("note:  local path, nothing was downloaded");
+                    }
+                }
+            }
+        },
         Command::Hardware => {
             let value = client.get("/v1/runtime")?;
             let hardware = value.get("hardware").cloned().unwrap_or(Value::Null);
@@ -359,6 +380,21 @@ fn print_hardware(hardware: &Value) {
     }
 }
 
+fn human_size(size: u64) -> String {
+    const UNITS: [&str; 5] = ["B", "KB", "MB", "GB", "TB"];
+    let mut value = size as f64;
+    let mut unit = 0;
+    while value >= 1000.0 && unit < UNITS.len() - 1 {
+        value /= 1000.0;
+        unit += 1;
+    }
+    if unit == 0 {
+        format!("{size} B")
+    } else {
+        format!("{value:.1} {}", UNITS[unit])
+    }
+}
+
 fn format_ms(value: Option<f64>) -> String {
     value
         .map(|millis| format!("{millis:.1} ms"))
@@ -378,4 +414,18 @@ fn print_json(value: &Value) {
         "{}",
         serde_json::to_string_pretty(value).unwrap_or_else(|_| value.to_string())
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::human_size;
+
+    #[test]
+    fn sizes_use_decimal_units() {
+        assert_eq!(human_size(0), "0 B");
+        assert_eq!(human_size(999), "999 B");
+        assert_eq!(human_size(1_000), "1.0 KB");
+        assert_eq!(human_size(1_500_000), "1.5 MB");
+        assert_eq!(human_size(2_000_000_000), "2.0 GB");
+    }
 }

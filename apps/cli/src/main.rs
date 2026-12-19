@@ -39,8 +39,11 @@ pub enum Command {
     Config,
     /// Check that the runtime is reachable.
     Health,
-    /// List the models loaded on the runtime.
-    Models,
+    /// List loaded models, or manage the local model store.
+    Models {
+        #[command(subcommand)]
+        action: Option<ModelAction>,
+    },
     /// Show detected hardware.
     Hardware,
     /// Show runtime state, engine, model and capabilities.
@@ -79,6 +82,18 @@ pub enum Command {
 }
 
 #[derive(Subcommand, Debug)]
+pub enum ModelAction {
+    /// Download model weights into the runtime's model store.
+    Pull {
+        /// Hub repository id (e.g. org/name) or a local path.
+        model: String,
+        /// Branch, tag or commit to download.
+        #[arg(long)]
+        revision: Option<String>,
+    },
+}
+
+#[derive(Subcommand, Debug)]
 pub enum SessionAction {
     List,
     Create {
@@ -98,6 +113,33 @@ fn main() -> ExitCode {
         Err(error) => {
             eprintln!("error: {error}");
             ExitCode::FAILURE
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn models_without_a_subcommand_lists() {
+        let cli = Cli::try_parse_from(["jxcloud", "models"]).unwrap();
+        assert!(matches!(cli.command, Command::Models { action: None }));
+    }
+
+    #[test]
+    fn models_pull_parses_the_model_and_revision() {
+        let cli =
+            Cli::try_parse_from(["jxcloud", "models", "pull", "org/name", "--revision", "v1"])
+                .unwrap();
+        match cli.command {
+            Command::Models {
+                action: Some(ModelAction::Pull { model, revision }),
+            } => {
+                assert_eq!(model, "org/name");
+                assert_eq!(revision.as_deref(), Some("v1"));
+            }
+            other => panic!("unexpected command: {other:?}"),
         }
     }
 }

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Model download**: `POST /v1/models/download` (with `JXCLOUD_MODEL_DIR` as the Hub cache
+  directory), the `jxcloud-download` console script, `jxcloud models pull` in the Rust CLI, and
+  `download_model` / `downloadModel` in the Python and Node SDKs. Weights are fetched with
+  `huggingface_hub` through the optional `download` extra; local model paths need no download.
+
 ## 0.1.0
 
 Initial implementation.

@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import json
 import time
+from dataclasses import replace
 from typing import Any
 
 from fastapi.testclient import TestClient
 import pytest
 
+import jxcloud_runtime.server.app as app_module
 from jxcloud_runtime.config import ConfigurationError, Settings
+from jxcloud_runtime.model_store import DownloadError, DownloadResult, DownloadUnavailable
 from jxcloud_runtime.server.app import create_app
 from jxcloud_runtime.server.service import RuntimeService
 
@@ -300,3 +303,77 @@ def test_model_path_is_loaded_at_startup(
         response = client.get("/v1/models", headers=auth)
     assert response.status_code == 200
     assert response.json()["data"][0]["id"] == "models/local-checkpoint"
+
+
+def test_model_download_requires_a_key(client: TestClient) -> None:
+    response = client.post("/v1/models/download", json={"model": "org/name"})
+    assert response.status_code == 401
+
+
+def test_model_download_uses_the_configured_store(
+    auth: dict[str, str],
+    settings: Settings,
+    service: RuntimeService,
+    tmp_path: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    configured = replace(settings, model_dir=str(tmp_path))
+    captured: dict[str, Any] = {}
+
+    def fake_download(
+        model: str, *, revision: str | None = None, cache_dir: str | None = None
+    ) -> DownloadResult:
+        captured.update(model=model, revision=revision, cache_dir=cache_dir)
+        return DownloadResult(
+            model=model,
+            path=str(tmp_path / "snapshot"),
+            size_bytes=42,
+            revision=revision,
+        )
+
+    monkeypatch.setattr(app_module, "download_model", fake_download)
+
+    with TestClient(create_app(configured, service)) as client:
+        response = client.post(
+            "/v1/models/download",
+            json={"model": "org/name", "revision": "v1"},
+            headers=auth,
+        )
+
+    assert response.status_code == 200, response.text
+    assert response.json() == {
+        "model": "org/name",
+        "path": str(tmp_path / "snapshot"),
+        "size_bytes": 42,
+        "revision": "v1",
+        "local": False,
+    }
+    assert captured == {"model": "org/name", "revision": "v1", "cache_dir": str(tmp_path)}
+
+
+def test_model_download_reports_download_failures(
+    client: TestClient, auth: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def unavailable(*args: Any, **kwargs: Any) -> DownloadResult:
+        raise DownloadUnavailable("huggingface_hub is not installed")
+
+    monkeypatch.setattr(app_module, "download_model", unavailable)
+    response = client.post("/v1/models/download", json={"model": "org/name"}, headers=auth)
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "download_unavailable"
+
+    def broken(*args: Any, **kwargs: Any) -> DownloadResult:
+        raise DownloadError("repository not found")
+
+    monkeypatch.setattr(app_module, "download_model", broken)
+    response = client.post("/v1/models/download", json={"model": "org/name"}, headers=auth)
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "download_failed"
+
+
+def test_model_download_validates_the_body(
+    client: TestClient, auth: dict[str, str]
+) -> None:
+    response = client.post("/v1/models/download", json={"model": ""}, headers=auth)
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "invalid_request"

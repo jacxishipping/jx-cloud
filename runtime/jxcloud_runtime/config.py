@@ -27,6 +27,7 @@ class Settings:
     engine: str = "transformers"
     model: str | None = None
     model_path: str | None = None
+    model_dir: str | None = None
     context_length: int | None = None
     engine_config: dict[str, object] = field(default_factory=dict)
 
@@ -56,6 +57,7 @@ class Settings:
             engine=values.get("JXCLOUD_ENGINE", "transformers"),
             model=values.get("JXCLOUD_MODEL"),
             model_path=values.get("JXCLOUD_MODEL_PATH"),
+            model_dir=values.get("JXCLOUD_MODEL_DIR"),
             context_length=int(values["JXCLOUD_CONTEXT_LENGTH"])
             if values.get("JXCLOUD_CONTEXT_LENGTH")
             else None,

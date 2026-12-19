@@ -7,13 +7,13 @@ commands below; nothing is estimated.
 
 | Suite | Command | Result |
 | --- | --- | --- |
-| Runtime | `cd jx-cloud/runtime; python -m pytest -q` | **50 passed** |
+| Runtime | `cd jx-cloud/runtime; python -m pytest -q` | **64 passed** |
 | Gateway | `cd jx-cloud/services/gateway; python -m pytest -q` | **10 passed** |
-| CLI (Rust) | `cd jx-cloud/apps/cli; cargo test` | **12 passed** |
-| Python SDK | `cd jx-cloud/sdk/python; python -m pytest -q` | **11 passed** |
-| Node SDK | `cd jx-cloud/sdk/node; npm test` | **9 passed** |
+| CLI (Rust) | `cd jx-cloud/apps/cli; cargo test` | **15 passed** |
+| Python SDK | `cd jx-cloud/sdk/python; python -m pytest -q` | **12 passed** |
+| Node SDK | `cd jx-cloud/sdk/node; npm test` | **10 passed** |
 
-Total: 92 automated tests.
+Total: 111 automated tests.
 
 ## Environment
 
@@ -29,13 +29,15 @@ Total: 92 automated tests.
   transitions and invalid moves, hardware detection fallbacks, provider detection, configuration
   errors and defaults, and end-to-end HTTP tests against a fake engine: auth failures, model
   listing, chat JSON and SSE, streaming errors, usage omission when unreported, embeddings,
-  unsupported features, validation errors, timeouts, runtime snapshot, metrics and sessions.
+  unsupported features, validation errors, timeouts, runtime snapshot, metrics, sessions, and
+  model download (local paths, Hub argument passthrough, error mapping, CLI entry point) against
+  a faked Hub client.
 - **Gateway**: auth, rate limiting, body-size rejection, proxying of JSON and streamed responses,
   header handling, upstream credential injection, and 502/504 mapping.
-- **CLI**: URL joining, SSE line parsing, benchmark statistics, key masking and config
-  round-trips.
+- **CLI**: URL joining, SSE line parsing, benchmark statistics, key masking, config round-trips,
+  command parsing for `models pull`, and size formatting.
 - **Python SDK / Node SDK**: request construction and auth headers, error parsing, chat,
-  streaming events, embeddings and sessions against local fake servers.
+  streaming events, embeddings, model download and sessions against local fake servers.
 
 ## What is not covered
 

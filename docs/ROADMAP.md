@@ -19,7 +19,7 @@ any external specification, and nothing below is claimed as done until it appear
 - [ ] Add ExLlamaV2 and a second embedding-capable engine
 - [ ] Persist sessions, metrics and logs; expose them after restart
 - [ ] Multi-model serving with per-model routing and eviction
-- [ ] Model download/preload commands in the CLI
+- [x] Model download/preload (`jxcloud models pull`, `jxcloud-download`, `POST /v1/models/download`)
 - [ ] Retries, circuit breaking and upstream health tracking in the gateway
 - [ ] Distributed rate limiting (gateway currently keeps counters in memory)
 

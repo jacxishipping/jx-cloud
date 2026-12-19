@@ -108,6 +108,13 @@ class SessionCreateRequest(BaseModel):
     engine: str | None = None
 
 
+class ModelDownloadRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    model: str = Field(min_length=1)
+    revision: str | None = None
+
+
 def new_id(prefix: str) -> str:
     return f"{prefix}-{uuid.uuid4().hex}"
 
